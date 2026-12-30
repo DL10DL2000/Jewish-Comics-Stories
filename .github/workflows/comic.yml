@@ -1,0 +1,41 @@
+name: Comic Translator
+on:
+  workflow_dispatch:
+    inputs:
+      search_query:
+        description: 'Search query'
+        required: true
+        default: 'adventure comic'
+      pages_count:
+        description: 'Pages count'
+        required: true
+        default: '3'
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils fonts-heebo zip
+          pip install pdf2image pillow google-genai requests
+      - name: Run Translator
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          QUERY: ${{ inputs.search_query }}
+          PAGES: ${{ inputs.pages_count }}
+        run: python3 comic.py
+      - name: Save Results
+        run: |
+          git config user.name "BookBot"
+          git config user.email "bot@localhost"
+          git add Comics_Hebrew
+          git commit -m "Translated comic" || exit 0
+          git push
